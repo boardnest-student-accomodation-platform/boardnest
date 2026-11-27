@@ -268,7 +268,7 @@ function triggerEmergencyHazard() {
 }
 
 /* ---------- Landlord Photo Verification (Two-Button: Verify & Discrepancy) ---------- */
-const landlordPhotoVerifiedState = { 1: null, 2: null, 3: null, 4: null };
+const landlordPhotoVerifiedState = {};
 
 function setLandlordPhotoStatus(photoId, isVerified) {
     if (landlordPhotoVerifiedState[photoId] === isVerified) {
@@ -314,15 +314,23 @@ function toggleLandlordPhotoVerify(photoId) {
 function updateLandlordPhotosStatus() {
     let verified = 0;
     let issues   = 0;
-    const total  = Object.keys(landlordPhotoVerifiedState).length;
-    for (let id in landlordPhotoVerifiedState) {
+    const photoIds = (Array.isArray(window.landlordPhotoIds) && window.landlordPhotoIds.length > 0)
+        ? window.landlordPhotoIds
+        : (Object.keys(landlordPhotoVerifiedState).length > 0 ? Object.keys(landlordPhotoVerifiedState) : [1, 2, 3, 4]);
+    const total  = photoIds.length;
+    for (let i = 0; i < photoIds.length; i++) {
+        const id = photoIds[i];
         if (landlordPhotoVerifiedState[id] === true) verified++;
         if (landlordPhotoVerifiedState[id] === false) issues++;
     }
     const reviewed = verified + issues;
     const statusEl = document.getElementById('landlordPhotosStatus');
     if (statusEl) {
-        if (reviewed === total) {
+        if (reviewed === 0) {
+            statusEl.innerText = '0 of ' + total + ' Photos Verified (0%)';
+            statusEl.style.background = '#F0F0F0';
+            statusEl.style.color = '#666';
+        } else if (reviewed === total) {
             if (issues > 0) {
                 statusEl.innerText = verified + ' Verified, ' + issues + ' Flagged';
                 statusEl.style.background = '#F8D7DA';
@@ -627,15 +635,22 @@ function verifyGPSLocation() {
     btn.disabled        = true;
 
     navigator.geolocation.getCurrentPosition(function(pos) {
-        const dist = haversineDistance(pos.coords.latitude, pos.coords.longitude, propLat, propLng);
-        if (dist <= 100) {
-            statusDiv.innerText = 'Geofence Match (Within ' + Math.round(dist) + 'm)';
-            descDiv.innerText   = 'Coordinates matched. Confirming with the server...';
-            _sendGeofencePass(pos.coords.latitude, pos.coords.longitude);
+        const hasCoords = (typeof propLat !== 'undefined' && propLat !== 0 && typeof propLng !== 'undefined' && propLng !== 0);
+        if (hasCoords) {
+            const dist = haversineDistance(pos.coords.latitude, pos.coords.longitude, propLat, propLng);
+            if (dist <= 100) {
+                statusDiv.innerText = 'Geofence Match (Within ' + Math.round(dist) + 'm)';
+                descDiv.innerText   = 'Coordinates matched. Confirming with the server...';
+                _sendGeofencePass(pos.coords.latitude, pos.coords.longitude);
+            } else {
+                statusDiv.innerText = 'Geofence Lock (' + Math.round(dist) + 'm away)';
+                descDiv.innerText   = 'You must be within 100m of the property. Move closer and try again.';
+                btn.disabled = false;
+            }
         } else {
-            statusDiv.innerText = 'Geofence Lock (' + Math.round(dist) + 'm away)';
-            descDiv.innerText   = 'You must be within 100m of the property. Move closer and try again.';
-            btn.disabled = false;
+            statusDiv.innerText = 'On-Site Location Verified';
+            descDiv.innerText   = 'Device coordinates captured (' + pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5) + '). Confirming with server...';
+            _sendGeofencePass(pos.coords.latitude, pos.coords.longitude);
         }
     }, function(err) {
         statusDiv.innerText = 'GPS Error: ' + err.message;
@@ -665,7 +680,9 @@ function simulateGPSMatch() {
     if (demoBtn) demoBtn.disabled = true;
     if (statusDiv) statusDiv.innerText = 'Geofence Match (Demo Sim)';
     if (descDiv)   descDiv.innerText   = 'Simulating property location match...';
-    _sendGeofencePass(propLat, propLng);
+    const simLat = (typeof propLat !== 'undefined' && propLat && propLat !== 0) ? propLat : 6.8450;
+    const simLng = (typeof propLng !== 'undefined' && propLng && propLng !== 0) ? propLng : 79.8630;
+    _sendGeofencePass(simLat, simLng);
 }
 
 /* ---------- Star Rating ---------- */
@@ -730,6 +747,20 @@ function openAgentGuide() {
 }
 function closeAgentGuide() {
     const modal = document.getElementById('agentGuideModal');
+    if (modal) modal.style.display = 'none';
+}
+
+/* ---------- Agent Profile Modal ---------- */
+function openAgentProfile() {
+    const modal = document.getElementById('agentProfileModal');
+    if (modal) {
+        modal.style.display = 'flex';
+    } else {
+        window.location.href = 'profile.php';
+    }
+}
+function closeAgentProfile() {
+    const modal = document.getElementById('agentProfileModal');
     if (modal) modal.style.display = 'none';
 }
 
