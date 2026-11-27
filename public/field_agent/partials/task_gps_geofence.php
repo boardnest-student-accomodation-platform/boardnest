@@ -20,7 +20,11 @@ if (!$geo_is_valid) {
 <div class="details-card">
     <div class="section-label">GPS Geofence Presence Match</div>
     <p class="fa-geofence-desc">
-        You must be physically present at the property (within 100m) to unlock the <?php echo $is_complaint_mode ? 'dispute investigation form' : 'verification checklist'; ?>.
+        <?php if (!$is_complaint_mode && (empty($task['latitude']) || (float)$task['latitude'] == 0)): ?>
+            The landlord provided a Google Maps location link. Tap below on-site to capture verified device coordinates and anchor the property location.
+        <?php else: ?>
+            You must be physically present at the property (within 100m) to unlock the <?php echo $is_complaint_mode ? 'dispute investigation form' : 'verification checklist'; ?>.
+        <?php endif; ?>
     </p>
 
     <?php if ($geo_is_valid): ?>
@@ -32,9 +36,9 @@ if (!$geo_is_valid) {
         <div class="geofence-box-custom locked" id="geofenceBox">
             <div class="fa-geofence-status-fail" id="geofenceStatus"><?php echo $lock_title; ?></div>
             <div class="fa-geofence-status-text-fail" id="geofenceDesc">Click button below to capture device GPS location.</div>
-            <div class="fa-geofence-actions" style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
-                <button type="button" class="btn-camera-capture" id="btnVerifyGPS" onclick="verifyGPSLocation()">Verify My GPS Location</button>
-                <button type="button" class="btn-camera-capture" id="btnDemoGPS" onclick="simulateGPSMatch()" style="background: #6c757d; font-size: 12px;">Demo: Verify GPS (Presentation)</button>
+            <div class="fa-geofence-actions fa-geofence-actions-flex">
+                <button type="button" class="btn-camera-capture" id="btnVerifyGPS" onclick="verifyGPSLocation()"><?php echo (!$is_complaint_mode && (empty($task['latitude']) || (float)$task['latitude'] == 0)) ? 'Capture On-Site GPS Location' : 'Verify My GPS Location'; ?></button>
+                <button type="button" class="btn-camera-capture fa-demo-gps-btn" id="btnDemoGPS" onclick="simulateGPSMatch()">Demo: Verify GPS (Presentation)</button>
             </div>
         </div>
 
@@ -54,8 +58,9 @@ if (!$geo_is_valid) {
 
 <!-- GPS coordinates injected for field_agent.js -->
 <script>
-    var propLat     = <?php echo $geo_lat; ?>;
-    var propLng     = <?php echo $geo_lng; ?>;
-    var taskId      = <?php echo (int)$task_id; ?>;
-    var complaintId = <?php echo (int)$complaint_id; ?>;
+    var propLat       = <?php echo $geo_lat; ?>;
+    var propLng       = <?php echo $geo_lng; ?>;
+    var hasPropCoords = <?php echo ($geo_lat != 0 && $geo_lng != 0) ? 'true' : 'false'; ?>;
+    var taskId        = <?php echo (int)$task_id; ?>;
+    var complaintId   = <?php echo (int)$complaint_id; ?>;
 </script>

@@ -29,6 +29,14 @@ $part = isset($show_complaint_part) ? $show_complaint_part : 'all';
             <p class="details-subtitle" class="fa-m-0">
                 <?php echo fa_icon('pin', '', 14); ?> Investigating student grievance for property at <strong><?php echo htmlspecialchars($complaint['address']); ?></strong>
             </p>
+            <?php if (!empty($complaint['maps_url'])): ?>
+                <div class="fa-mt-10">
+                    <a href="<?php echo htmlspecialchars($complaint['maps_url']); ?>" target="_blank" rel="noopener noreferrer" class="fa-task-card-btn-secondary fa-complaint-maps-btn">
+                        <?php echo fa_icon('pin', '', 14, '#6F4E37'); ?>
+                        <span>Open in Google Maps ↗</span>
+                    </a>
+                </div>
+            <?php endif; ?>
         </div>
         <div>
             <?php if ($is_resolved): ?>

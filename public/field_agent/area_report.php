@@ -9,7 +9,7 @@ require_once '../../config/db.php';
 
 // Fetch agent
 $stmt = $pdo->prepare("
-    SELECT fa.agent_id, fa.assigned_city
+    SELECT fa.*
     FROM field_agents fa
     INNER JOIN users u ON u.user_id = fa.user_id
     WHERE fa.user_id = ?
@@ -40,11 +40,11 @@ unset($_SESSION['success'], $_SESSION['error']);
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>BoardNest — Area Observations</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/field_agent.css">
+    <link rel="stylesheet" href="../assets/css/field_agent.css?v=<?php echo time(); ?>">
 
 </head>
 <body class="fa-dashboard-body">
@@ -53,9 +53,10 @@ unset($_SESSION['success'], $_SESSION['error']);
     <header class="navbar-custom">
         <a href="../../index.html" class="fa-report-brand">BoardNest</a>
         <div class="fa-header-actions">
-            <span class="fa-report-role">
-                <?php echo fa_icon('pin', '', 14); ?> <?php echo htmlspecialchars($city); ?> Regional Agent
-            </span>
+            <button type="button" onclick="if(typeof openAgentProfile==='function'){openAgentProfile();}else{window.location.href='profile.php';}" class="fa-header-profile-pill" title="View Agent Profile">
+                <span class="user-avatar-circle fa-avatar-xs"><?php echo strtoupper(substr(isset($_SESSION['full_name']) ? $_SESSION['full_name'] : 'A', 0, 1)); ?></span>
+                <span><?php echo htmlspecialchars($city); ?> Agent</span>
+            </button>
             <?php if ($task_id > 0): ?>
                 <a href="task_view.php?task_id=<?php echo $task_id; ?>" class="fa-report-btn-primary">
                     ← Back to Audit Task #VT-<?php echo $task_id; ?>
@@ -106,6 +107,7 @@ unset($_SESSION['success'], $_SESSION['error']);
     <?php 
     $active_tab = 'area_report';
     require __DIR__ . '/partials/bottom_nav.php'; 
+    require __DIR__ . '/../../src/field_agent/components/agent_profile_modal.php';
     ?>
 
     <script src="../assets/js/field_agent.js"></script>

@@ -14,11 +14,11 @@ define('MODALS',   dirname(__FILE__) . '/../../src/field_agent/components/');
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>BoardNest — Task Audit Details</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/field_agent.css?v=7">
+    <link rel="stylesheet" href="../assets/css/field_agent.css?v=<?php echo time(); ?>">
 </head>
 <body>
     <?php require PARTIALS . 'global_header.php'; ?>
@@ -96,7 +96,8 @@ define('MODALS',   dirname(__FILE__) . '/../../src/field_agent/components/');
     <!-- Modals -->
     <?php require dirname(__FILE__) . '/../../modules/verification/views/components/live_camera_modal.php'; ?>
     <?php require MODALS . 'agent_guide_modal.php'; ?>
+    <?php require MODALS . 'agent_profile_modal.php'; ?>
 
-    <script src="../assets/js/field_agent.js?v=7"></script>
+    <script src="../assets/js/field_agent.js?v=<?php echo time(); ?>"></script>
 </body>
 </html>

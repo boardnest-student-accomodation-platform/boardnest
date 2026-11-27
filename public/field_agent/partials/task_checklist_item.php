@@ -12,52 +12,67 @@ function renderChecklistItem($id, $title, $subtitle, $fieldName, $landlordClaim 
     echo '<div class="checklist-card" id="card_' . $id_esc . '">';
     echo '  <div class="checklist-card-row">';
     echo '    <div class="checklist-card-info">';
-    echo '      <div class="fa-checklist-title">' . $title_esc . '</div>';
-    if ($sub_esc !== '') {
-        echo '      <div class="fa-checklist-subtitle">' . $sub_esc . '</div>';
-    }
     if (!empty($landlordClaim)) {
-        echo '      <div class="fa-landlord-claim-box">';
-        echo '        <span class="fa-landlord-claim-tag">' . (function_exists('fa_icon') ? fa_icon('user', '', 11) : '') . ' Landlord Assigned Details:</span>';
-        echo '        <span class="fa-landlord-claim-text" id="claim_' . $id_esc . '">' . htmlspecialchars($landlordClaim, ENT_QUOTES, 'UTF-8') . '</span>';
+        echo '      <div class="fa-compact-check-title">';
+        echo '        <span class="fa-check-label">' . $title_esc . ':</span> ';
+        echo '        <span class="fa-check-val" id="claim_' . $id_esc . '">' . htmlspecialchars($landlordClaim, ENT_QUOTES, 'UTF-8') . '</span>';
+        echo '      </div>';
+    } else {
+        echo '      <div class="fa-compact-check-title">';
+        echo '        <span class="fa-check-label">' . $title_esc . '</span>';
+        if ($sub_esc !== '') {
+            echo ': <span class="fa-check-val-sub">' . $sub_esc . '</span>';
+        }
         echo '      </div>';
     }
     echo '    </div>';
-    echo '    <div class="segmented-control">';
-    echo '      <button type="button" class="segmented-btn btn-match" id="btn_match_' . $id_esc . '" onclick="setAuditSegment(\'' . $id_esc . '\', true)">' . (function_exists('fa_icon') ? fa_icon('check', '', 14) : '&#10003;') . ' Verified Match</button>';
-    echo '      <button type="button" class="segmented-btn btn-issue" id="btn_issue_' . $id_esc . '" onclick="setAuditSegment(\'' . $id_esc . '\', false)">' . (function_exists('fa_icon') ? fa_icon('x', '', 14) : '&#10005;') . ' Issue Found</button>';
+    echo '    <div class="segmented-control" role="group" aria-label="' . $title_esc . ' status">';
+    echo '      <button type="button" class="segmented-btn btn-match" id="btn_match_' . $id_esc . '" onclick="setAuditSegment(\'' . $id_esc . '\', true)" title="Verified Match (Pass)" aria-label="Verified Match (Right Sign)">' . (function_exists('fa_icon') ? fa_icon('check', 'fa-sign-check', 18) : '&#10003;') . '</button>';
+    echo '      <button type="button" class="segmented-btn btn-issue" id="btn_issue_' . $id_esc . '" onclick="setAuditSegment(\'' . $id_esc . '\', false)" title="Issue Found (Log Discrepancy Note)" aria-label="Issue Found (Wrong Sign)">' . (function_exists('fa_icon') ? fa_icon('x', 'fa-sign-x', 18) : '&#10005;') . '</button>';
     echo '    </div>';
     echo '    <input type="hidden" id="input_' . $id_esc . '" name="' . $fn_esc . '" value="">';
     echo '  </div>';
     echo '  <div id="' . $id_esc . '_reason_container" class="checklist-reason-box">';
-    echo '    <label class="form-label form-label--required text-error fa-checklist-label-error">Log ' . $title_esc . ' Discrepancy Note</label>';
-    echo '    <textarea class="textarea-styled fa-checklist-textarea" id="' . $id_esc . '_reason" name="' . $fn_esc . '_reason" oninput="if(typeof checkSubmitReadiness===\'function\') checkSubmitReadiness();" placeholder="Document any discrepancies found against landlord declared details..."></textarea>';
+    echo '    <label class="form-label form-label--required text-error fa-checklist-label-error">What is the issue on-site?</label>';
+    echo '    <textarea class="textarea-styled fa-checklist-textarea" id="' . $id_esc . '_reason" name="' . $fn_esc . '_reason" oninput="if(typeof checkSubmitReadiness===\'function\') checkSubmitReadiness();" placeholder="Note what is actually on-site (e.g. Shared bathroom instead of attached, rent is 30,000)..."></textarea>';
     echo '  </div>';
     echo '</div>';
 }
 
 function renderChecklistItemReadOnly($title, $subtitle, $isMatch, $note = '', $landlordClaim = '') {
-    echo '<div class="checklist-card fa-checklist-card-ro">';
-    echo '  <div class="fa-checklist-card-ro-header">';
-    echo '    <div>';
-    echo '      <div class="fa-checklist-title">' . htmlspecialchars($title) . '</div>';
-    if (!empty($subtitle)) {
-        echo '      <div class="fa-checklist-subtitle">' . htmlspecialchars($subtitle) . '</div>';
+    $card_state_class = '';
+    if ((int)$isMatch === 1) {
+        $card_state_class = ' checklist-card--verified';
+    } elseif ($isMatch !== null && $isMatch !== '' && (int)$isMatch === 0) {
+        $card_state_class = ' checklist-card--issue';
     }
+
+    echo '<div class="checklist-card fa-checklist-card-ro' . $card_state_class . '">';
+    echo '  <div class="checklist-card-row fa-checklist-card-ro-header">';
+    echo '    <div class="checklist-card-info">';
     if (!empty($landlordClaim)) {
-        echo '      <div class="fa-landlord-claim-box" style="margin-top:6px;">';
-        echo '        <span class="fa-landlord-claim-tag">Landlord Stated:</span>';
-        echo '        <span class="fa-landlord-claim-text">' . htmlspecialchars($landlordClaim) . '</span>';
+        echo '      <div class="fa-compact-check-title">';
+        echo '        <span class="fa-check-label">' . htmlspecialchars($title) . ':</span> ';
+        echo '        <span class="fa-check-val">' . htmlspecialchars($landlordClaim) . '</span>';
+        echo '      </div>';
+    } else {
+        echo '      <div class="fa-compact-check-title">';
+        echo '        <span class="fa-check-label">' . htmlspecialchars($title) . '</span>';
+        if (!empty($subtitle)) {
+            echo ': <span class="fa-check-val-sub">' . htmlspecialchars($subtitle) . '</span>';
+        }
         echo '      </div>';
     }
     echo '    </div>';
+    echo '    <div class="fa-checklist-ro-badge-wrap">';
     if ($isMatch === null || $isMatch === '') {
-        echo '    <span class="fa-checklist-badge-unrecorded">' . fa_icon('dot-gray') . 'Not recorded</span>';
+        echo '    <span class="fa-checklist-badge-unrecorded">' . (function_exists('fa_icon') ? fa_icon('dot-gray') : '') . ' Not recorded</span>';
     } elseif ((int)$isMatch === 1) {
-        echo '    <span class="fa-checklist-badge-match">' . fa_icon('check', '', 12) . ' Verified Match</span>';
+        echo '    <span class="fa-checklist-badge-match">' . (function_exists('fa_icon') ? fa_icon('check', '', 12) : '&#10003;') . ' Verified Match</span>';
     } else {
-        echo '    <span class="fa-checklist-badge-issue">' . fa_icon('x', '', 12) . ' Issue Flagged</span>';
+        echo '    <span class="fa-checklist-badge-issue">' . (function_exists('fa_icon') ? fa_icon('x', '', 12) : '&#10005;') . ' Issue Flagged</span>';
     }
+    echo '    </div>';
     echo '  </div>';
     if ($isMatch !== null && $isMatch !== '' && (int)$isMatch === 0 && !empty($note)) {
         echo '  <div class="fa-checklist-note-box">';
