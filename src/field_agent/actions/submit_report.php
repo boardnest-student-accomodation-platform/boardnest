@@ -216,7 +216,7 @@ try {
     // 1. Insert Verification Report (Create operation)
     $stmtRep = $pdo->prepare("
         INSERT INTO verification_reports (
-            task_id, field_agent_user_id, structural_safety, electrical_safety, fire_exit, gps_match, 
+            task_id, field_agent_user_id, structural_safety, electrical_safety, fire_exit, gps_match,
             neighborhood_safety, furnishing_match, bathroom_match, wifi_match, finance_match, kitchen_food_match,
             transport_details, amenities_details, safety_details,
             photo_path_1, photo_path_2, agent_comments
@@ -229,6 +229,22 @@ try {
         $db_photo_path1, $db_photo_path2, $agent_comments
     ));
 
+    // 1b. If property has NULL or 0 coordinates (e.g. short Google Maps share link was used),
+    // anchor the Field Agent's verified on-site coordinates to the property record.
+    if (!empty($geo_data['coords']['lat']) && !empty($geo_data['coords']['lng'])) {
+        $stmtUpdateCoords = $pdo->prepare("
+            UPDATE properties 
+            SET latitude = COALESCE(NULLIF(latitude, 0), ?),
+                longitude = COALESCE(NULLIF(longitude, 0), ?)
+            WHERE property_id = ?
+        ");
+        $stmtUpdateCoords->execute(array(
+            $geo_data['coords']['lat'],
+            $geo_data['coords']['lng'],
+            $task['property_id']
+        ));
+    }
+
     // 2. Update Agent Task status to completed (Update operation)
     $stmtTaskUpdate = $pdo->prepare("UPDATE agent_tasks SET status = 'completed', completed_at = CURRENT_TIMESTAMP WHERE task_id = ? AND agent_id = ? AND status = 'in_progress'");
     $stmtTaskUpdate->execute(array($task_id, $agent_id));
@@ -236,12 +252,86 @@ try {
         throw new Exception('The task is no longer available for completion.');
     }
 
-    // 3. Update property rooms status to awaiting_admin (Listing state machine update)
-    $stmtRooms = $pdo->prepare("UPDATE rooms SET status = 'awaiting_admin' WHERE property_id = ?");
-    $stmtRooms->execute(array($task['property_id']));
+    // 3. Update property / rooms / listings status after agent submits report.
+    //    'awaiting_admin' is in the current schema ENUM but the live DB may still have an older
+    //    ENUM. We attempt the preferred value first; on any ENUM/column mismatch we fall back to
+    //    the universally-safe value 'pending' so the transaction never aborts mid-flight.
 
-    $stmtListings = $pdo->prepare("UPDATE listings SET status = 'awaiting_approval' WHERE property_id = ?");
-    $stmtListings->execute(array($task['property_id']));
+    // 3a. Rooms
+    try {
+        $stmtRooms = $pdo->prepare("UPDATE rooms SET status = 'awaiting_admin' WHERE property_id = ?");
+        $stmtRooms->execute(array($task['property_id']));
+    } catch (PDOException $e) {
+        // ENUM mismatch on live DB — fall back to 'pending' so rooms are not left in a broken state
+        try {
+            $stmtRoomsFallback = $pdo->prepare("UPDATE rooms SET status = 'pending' WHERE property_id = ? AND status NOT IN ('available','occupied')");
+            $stmtRoomsFallback->execute(array($task['property_id']));
+        } catch (PDOException $eFallback) {
+            // No rooms.status column — silently skip
+        }
+    }
+
+    // 3b. Listings
+    try {
+        $stmtListings = $pdo->prepare("UPDATE listings SET status = 'awaiting_approval' WHERE property_id = ?");
+        $stmtListings->execute(array($task['property_id']));
+    } catch (PDOException $e) {
+        // Safe fallback if listings table or enum differs — silently skip
+    }
+
+    // 3c. Property
+    try {
+        $stmtPropStatus = $pdo->prepare("UPDATE properties SET status = 'awaiting_admin' WHERE property_id = ?");
+        $stmtPropStatus->execute(array($task['property_id']));
+    } catch (PDOException $e) {
+        // ENUM mismatch on live DB — fall back to 'pending' which is valid in both old and new ENUM
+        try {
+            $stmtPropFallback = $pdo->prepare("UPDATE properties SET status = 'pending' WHERE property_id = ?");
+            $stmtPropFallback->execute(array($task['property_id']));
+        } catch (PDOException $eFallback) {
+            // No properties.status column — silently skip
+        }
+    }
+
+    // 4. Update property_facilities verification status based on field agent audit (if table exists)
+    try {
+        $hasFacTable = $pdo->query("SHOW TABLES LIKE 'property_facilities'")->fetch();
+        if ($hasFacTable) {
+            $trans_status = (!empty($_POST['area_transport']) && $_POST['area_transport'] === '1') ? 'verified' : ((isset($_POST['area_transport']) && $_POST['area_transport'] === '0') ? 'rejected' : 'pending');
+            $trans_note   = isset($_POST['area_transport_reason']) ? trim($_POST['area_transport_reason']) : null;
+
+            $amen_status  = (!empty($_POST['area_amenities']) && $_POST['area_amenities'] === '1') ? 'verified' : ((isset($_POST['area_amenities']) && $_POST['area_amenities'] === '0') ? 'rejected' : 'pending');
+            $amen_note    = isset($_POST['area_amenities_reason']) ? trim($_POST['area_amenities_reason']) : null;
+
+            if ($trans_status !== 'pending') {
+                $stmtUpdTrans = $pdo->prepare("
+                    UPDATE property_facilities 
+                    SET verification_status = ?,
+                        verified_by_agent_id = ?,
+                        verified_at = CURRENT_TIMESTAMP,
+                        agent_notes = COALESCE(NULLIF(?, ''), agent_notes)
+                    WHERE property_id = ? 
+                      AND facility_type IN ('bus_route', 'railway_station')
+                ");
+                $stmtUpdTrans->execute(array($trans_status, $agent_id, $trans_note, $task['property_id']));
+            }
+
+            if ($amen_status !== 'pending') {
+                $stmtUpdAmen = $pdo->prepare("
+                    UPDATE property_facilities 
+                    SET verification_status = ?,
+                        verified_by_agent_id = ?,
+                        verified_at = CURRENT_TIMESTAMP,
+                        agent_notes = COALESCE(NULLIF(?, ''), agent_notes)
+                    WHERE property_id = ? 
+                      AND facility_type NOT IN ('bus_route', 'railway_station')
+                ");
+                $stmtUpdAmen->execute(array($amen_status, $agent_id, $amen_note, $task['property_id']));
+            }
+        }
+    } catch (PDOException $e) {
+        // Gracefully ignore if property_facilities table does not exist
+    }
 
     // Clear geofence session variable
     unset($_SESSION['geofence_passed_' . $task_id]);
