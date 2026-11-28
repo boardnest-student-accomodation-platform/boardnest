@@ -74,22 +74,26 @@ if ($action_type === 'verify_geofence') {
         $session_key = 'geofence_passed_' . $task_id;
     }
 
-    if (!$target || $target['latitude'] === null || $target['longitude'] === null) {
-        fieldAgentRedirectWithError('The assigned property does not have valid GPS coordinates.', $redirect);
-    }
+    $has_stored_coords = ($target && $target['latitude'] !== null && $target['longitude'] !== null && (float)$target['latitude'] != 0);
 
-    $distance = fieldAgentDistanceMetres(
-        (float)$verified_lat,
-        (float)$verified_lng,
-        (float)$target['latitude'],
-        (float)$target['longitude']
-    );
-
-    if ($distance > 100) {
-        fieldAgentRedirectWithError(
-            'GPS verification failed. You are ' . number_format($distance, 0) . ' metres from the property.',
-            $redirect
+    if ($has_stored_coords) {
+        $distance = fieldAgentDistanceMetres(
+            (float)$verified_lat,
+            (float)$verified_lng,
+            (float)$target['latitude'],
+            (float)$target['longitude']
         );
+
+        if ($distance > 100) {
+            fieldAgentRedirectWithError(
+                'GPS verification failed. You are ' . number_format($distance, 0) . ' metres from the property.',
+                $redirect
+            );
+        }
+    } else {
+        // Landlord provided a short Google Maps link without embedded coordinates.
+        // Field Agent physically establishes ground-truth on-site coordinates.
+        $distance = 0;
     }
 
     $_SESSION[$session_key] = array(
@@ -98,6 +102,33 @@ if ($action_type === 'verify_geofence') {
         'verified_at' => time(),
         'expires' => time() + 3600
     );
+
+    // Update property status to agent_on_site when inspection starts
+    if ($task_id > 0) {
+        try {
+            $stmtStatus = $pdo->prepare("
+                UPDATE properties 
+                SET status = 'agent_on_site' 
+                WHERE property_id = (SELECT property_id FROM agent_tasks WHERE task_id = ?) 
+                  AND status IN ('pending', 'under_verification')
+            ");
+            $stmtStatus->execute(array($task_id));
+        } catch (PDOException $e) {
+            // Gracefully ignore if properties table has no status column in legacy schema
+        }
+
+        try {
+            $stmtRoomsStatus = $pdo->prepare("
+                UPDATE rooms 
+                SET status = 'agent_on_site' 
+                WHERE property_id = (SELECT property_id FROM agent_tasks WHERE task_id = ?) 
+                  AND status IN ('pending', 'under_verification')
+            ");
+            $stmtRoomsStatus->execute(array($task_id));
+        } catch (PDOException $e) {
+            // Gracefully ignore if rooms status update is not applicable
+        }
+    }
 
     if ($complaint_id > 0) {
         $statusStatement = $pdo->prepare("
@@ -193,16 +224,6 @@ try {
             throw new Exception('A suspension reason is mandatory.');
         }
 
-        $stmtRooms = $pdo->prepare("UPDATE rooms SET status = 'suspended' WHERE property_id = ?");
-        $stmtRooms->execute(array($task['property_id']));
-        $stmtListings = $pdo->prepare("UPDATE listings SET status = 'suspended' WHERE property_id = ?");
-        $stmtListings->execute(array($task['property_id']));
-        $stmtUpdate = $pdo->prepare("
-            UPDATE agent_tasks SET status = 'completed', completed_at = CURRENT_TIMESTAMP
-            WHERE task_id = ? AND agent_id = ?
-        ");
-        $stmtUpdate->execute(array($task_id, $agent_id));
-
         $stmtReport = $pdo->prepare("
             INSERT INTO verification_reports (
                 task_id, field_agent_user_id, structural_safety, electrical_safety,
@@ -216,7 +237,18 @@ try {
             $_SESSION['user_id'],
             'EMERGENCY SUSPENSION TRIGGERED. Reason: ' . $reason
         ));
+
+        $stmtRooms = $pdo->prepare("UPDATE rooms SET status = 'suspended' WHERE property_id = ?");
+        $stmtRooms->execute(array($task['property_id']));
+        $stmtListings = $pdo->prepare("UPDATE listings SET status = 'suspended' WHERE property_id = ?");
+        $stmtListings->execute(array($task['property_id']));
+        $stmtUpdate = $pdo->prepare("
+            UPDATE agent_tasks SET status = 'completed', completed_at = CURRENT_TIMESTAMP
+            WHERE task_id = ? AND agent_id = ?
+        ");
+        $stmtUpdate->execute(array($task_id, $agent_id));
         unset($_SESSION[$geo_key]);
+
         $_SESSION['success'] = 'The property has been suspended and hidden from student search.';
         $redirect = '../dashboard.php?tab=history';
     }
