@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS field_agents (
     mobile VARCHAR(15),
     assigned_district VARCHAR(100) NULL,
     assigned_city VARCHAR(100),
+    avatar VARCHAR(255) NULL,
     is_active TINYINT(1) DEFAULT 0,
     recruit_mode ENUM('self_registered','admin_created','senior_student') DEFAULT 'self_registered',
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
