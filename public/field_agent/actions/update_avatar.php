@@ -24,7 +24,7 @@ if (empty($_POST['csrf_token']) || empty($_SESSION['csrf_token']) || !hash_equal
 $user_id = (int)$_SESSION['user_id'];
 
 // Fetch agent
-$stmt = $pdo->prepare("SELECT agent_id FROM field_agents WHERE user_id = ? LIMIT 1");
+$stmt = $pdo->prepare("SELECT agent_id, avatar FROM field_agents WHERE user_id = ? LIMIT 1");
 $stmt->execute(array($user_id));
 $agent = $stmt->fetch();
 
@@ -35,6 +35,7 @@ if (!$agent) {
 }
 
 $agent_id = (int)$agent['agent_id'];
+$old_avatar = !empty($agent['avatar']) ? trim($agent['avatar']) : '';
 
 // Check file
 if (empty($_FILES['avatar']) || $_FILES['avatar']['error'] !== UPLOAD_ERR_OK) {
@@ -92,6 +93,22 @@ if (move_uploaded_file($file['tmp_name'], $target_path)) {
     // Update DB
     $stmtUpd = $pdo->prepare("UPDATE field_agents SET avatar = ? WHERE agent_id = ?");
     $stmtUpd->execute(array($relative_db_path, $agent_id));
+
+    // Delete previous avatar file from disk if it was inside assets/uploads/avatars/
+    if ($old_avatar !== '') {
+        $old_clean = ltrim(str_replace('\\', '/', $old_avatar), '/');
+        if ($old_clean !== $relative_db_path && strpos($old_clean, 'assets/uploads/avatars/') === 0) {
+            $public_dir = realpath(dirname(dirname(__DIR__)));
+            $avatars_dir = $public_dir !== false ? realpath($public_dir . '/assets/uploads/avatars') : false;
+            $old_file = ($public_dir !== false) ? realpath($public_dir . '/' . $old_clean) : false;
+
+            if ($avatars_dir !== false && $old_file !== false
+                && strpos($old_file, $avatars_dir . DIRECTORY_SEPARATOR) === 0
+                && is_file($old_file)) {
+                @unlink($old_file);
+            }
+        }
+    }
 
     $_SESSION['success'] = "Profile photo updated successfully!";
 } else {

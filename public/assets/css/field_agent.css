@@ -1703,6 +1703,7 @@ img.user-avatar-circle {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     border: 2px solid rgba(255, 255, 255, 0.2);
 }
 
@@ -5264,6 +5265,58 @@ img.user-avatar-circle {
     transform: scale(1.1);
 }
 
+.fa-avatar-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 168px;
+    background: #FFFFFF;
+    border: 1.5px solid #E8DDD4;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+    padding: 6px;
+    z-index: 40;
+}
+
+.fa-avatar-menu.is-open {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.fa-avatar-menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: none;
+    background: transparent;
+    color: #3B3330;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.fa-avatar-menu-item:hover {
+    background: #FAF7F2;
+    color: #6F4E37;
+}
+
+.fa-avatar-menu-item-danger {
+    color: #C0392B;
+}
+
+.fa-avatar-menu-item-danger:hover {
+    background: #FDECEC;
+    color: #A93226;
+}
+
 .fa-profile-hero-details {
     flex: 1;
     min-width: 0;
@@ -6327,10 +6380,7 @@ img.user-avatar-circle {
 
 /* 7. Image & Media Scaling */
 img,
-.fa-sidebar-photo-img,
-.user-avatar-circle,
-.fa-profile-avatar-img,
-.fa-agent-avatar {
+.fa-sidebar-photo-img {
     max-width: 100%;
     height: auto;
 }

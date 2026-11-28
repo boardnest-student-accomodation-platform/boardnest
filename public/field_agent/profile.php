@@ -59,9 +59,10 @@ $recruit_label = ($agent_profile['recruit_mode'] === 'senior_student')
     : ucwords(str_replace('_', ' ', isset($agent_profile['recruit_mode']) ? $agent_profile['recruit_mode'] : 'Self Registered'));
 
 // Avatar Resolution
+$has_avatar = !empty($agent_profile['avatar']);
 $avatar_url = function_exists('fa_avatar_url') 
-    ? fa_avatar_url(!empty($agent_profile['avatar']) ? $agent_profile['avatar'] : null) 
-    : '../assets/uploads/avatars/agent_1.jpg';
+    ? fa_avatar_url($has_avatar ? $agent_profile['avatar'] : null) 
+    : '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -123,9 +124,24 @@ $avatar_url = function_exists('fa_avatar_url')
                         <?php echo strtoupper(substr($agent_name, 0, 1)); ?>
                     </div>
                 <?php endif; ?>
-                <label for="avatarUploadInput" class="fa-avatar-edit-badge" title="Change Profile Photo">
-                    <?php echo fa_icon('camera', '', 13, '#FFFFFF'); ?>
-                </label>
+                <button type="button" class="fa-avatar-edit-badge" onclick="toggleFaAvatarMenu('profileAvatarMenu', event)" title="Edit Profile Photo" aria-label="Edit Profile Photo" aria-expanded="false" aria-controls="profileAvatarMenu">
+                    <?php echo fa_icon('edit', '', 13, '#FFFFFF'); ?>
+                </button>
+                <div id="profileAvatarMenu" class="fa-avatar-menu" role="menu" aria-hidden="true">
+                    <button type="button" class="fa-avatar-menu-item" role="menuitem" onclick="triggerFaAvatarReplace('avatarUploadInput', 'profileAvatarMenu')">
+                        <?php echo fa_icon('camera', '', 13); ?>
+                        <span><?php echo $has_avatar ? 'Replace photo' : 'Upload photo'; ?></span>
+                    </button>
+                    <?php if ($has_avatar): ?>
+                        <form action="actions/remove_avatar.php" method="POST" onsubmit="return confirm('Remove your profile photo?');">
+                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf_token); ?>">
+                            <button type="submit" class="fa-avatar-menu-item fa-avatar-menu-item-danger" role="menuitem">
+                                <?php echo fa_icon('trash', '', 13); ?>
+                                <span>Delete photo</span>
+                            </button>
+                        </form>
+                    <?php endif; ?>
+                </div>
                 <form id="avatarUploadForm" action="actions/update_avatar.php" method="POST" enctype="multipart/form-data" class="fa-d-none">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrf_token); ?>">
                     <input type="file" id="avatarUploadInput" name="avatar" accept="image/png, image/jpeg, image/webp" onchange="document.getElementById('avatarUploadForm').submit();">

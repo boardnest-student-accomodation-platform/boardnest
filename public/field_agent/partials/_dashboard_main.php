@@ -26,8 +26,8 @@
             <div class="metric-card-number color-danger"><?php echo $count_complaints; ?></div>
         </a>
         <a href="dashboard.php?tab=history" class="metric-card-box fa-metric-card-link">
-            <div class="metric-card-title">Completed Audits</div>
-            <div class="metric-card-number color-success"><?php echo $count_completed; ?></div>
+            <div class="metric-card-title">Completed History</div>
+            <div class="metric-card-number color-success"><?php echo isset($count_history) ? (int)$count_history : (int)$count_completed; ?></div>
         </a>
     </div>
 

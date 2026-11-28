@@ -1044,3 +1044,60 @@ function onDistrictChange(district, selectedCity) {
     });
 }
 
+/* ---------- Profile Avatar Edit Menu (Replace / Delete) ---------- */
+function closeAllFaAvatarMenus() {
+    document.querySelectorAll('.fa-avatar-menu.is-open').forEach(function(menu) {
+        menu.classList.remove('is-open');
+        menu.setAttribute('aria-hidden', 'true');
+        const trigger = document.querySelector('[aria-controls="' + menu.id + '"]');
+        if (trigger) {
+            trigger.setAttribute('aria-expanded', 'false');
+        }
+    });
+}
+
+function toggleFaAvatarMenu(menuId, event) {
+    if (event) {
+        event.stopPropagation();
+    }
+    const menu = document.getElementById(menuId);
+    if (!menu) return;
+
+    const willOpen = !menu.classList.contains('is-open');
+    closeAllFaAvatarMenus();
+
+    if (willOpen) {
+        menu.classList.add('is-open');
+        menu.setAttribute('aria-hidden', 'false');
+        const trigger = document.querySelector('[aria-controls="' + menuId + '"]');
+        if (trigger) {
+            trigger.setAttribute('aria-expanded', 'true');
+        }
+    }
+}
+
+function triggerFaAvatarReplace(inputId, menuId) {
+    const menu = document.getElementById(menuId);
+    if (menu) {
+        menu.classList.remove('is-open');
+        menu.setAttribute('aria-hidden', 'true');
+    }
+    const input = document.getElementById(inputId);
+    if (input) {
+        input.click();
+    }
+}
+
+document.addEventListener('click', function(event) {
+    if (!event.target.closest('.fa-avatar-menu') && !event.target.closest('.fa-avatar-edit-badge') && !event.target.closest('.fa-modal-avatar-edit-badge')) {
+        closeAllFaAvatarMenus();
+    }
+});
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+        closeAllFaAvatarMenus();
+    }
+});
+
+

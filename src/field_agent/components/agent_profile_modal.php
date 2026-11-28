@@ -55,9 +55,10 @@ $recruit_label = (!empty($agent_profile['recruit_mode']) && $agent_profile['recr
 $csrf_val = !empty($_SESSION['csrf_token']) ? $_SESSION['csrf_token'] : '';
 
 // Avatar Resolution
+$has_avatar = !empty($agent_profile['avatar']);
 $avatar_url = function_exists('fa_avatar_url') 
-    ? fa_avatar_url(!empty($agent_profile['avatar']) ? $agent_profile['avatar'] : null) 
-    : '../assets/uploads/avatars/agent_1.jpg';
+    ? fa_avatar_url($has_avatar ? $agent_profile['avatar'] : null) 
+    : '';
 ?>
 <!-- Scoped Modal Styles (Immune to External Browser Cache) -->
 <style>
@@ -222,6 +223,58 @@ $avatar_url = function_exists('fa_avatar_url')
 #agentProfileModal .fa-modal-avatar-edit-badge:hover {
     background: #8C6239;
     transform: scale(1.1);
+}
+
+#agentProfileModal .fa-avatar-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    min-width: 168px;
+    background: #FFFFFF;
+    border: 1.5px solid #E8DDD4;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    padding: 6px;
+    z-index: 40;
+}
+
+#agentProfileModal .fa-avatar-menu.is-open {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+#agentProfileModal .fa-avatar-menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: none;
+    background: transparent;
+    color: #3B3330;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+#agentProfileModal .fa-avatar-menu-item:hover {
+    background: #FAF7F2;
+    color: #6F4E37;
+}
+
+#agentProfileModal .fa-avatar-menu-item-danger {
+    color: #C0392B;
+}
+
+#agentProfileModal .fa-avatar-menu-item-danger:hover {
+    background: #FDECEC;
+    color: #A93226;
 }
 
 #agentProfileModal .fa-hero-content {
@@ -631,9 +684,24 @@ $avatar_url = function_exists('fa_avatar_url')
                             <?php echo strtoupper(substr($agent_name, 0, 1)); ?>
                         </div>
                     <?php endif; ?>
-                    <label for="modalAvatarUploadInput" class="fa-modal-avatar-edit-badge" title="Change Profile Photo">
-                        <?php echo function_exists('fa_icon') ? fa_icon('camera', '', 12, '#FFFFFF') : '📷'; ?>
-                    </label>
+                    <button type="button" class="fa-modal-avatar-edit-badge" onclick="toggleFaAvatarMenu('modalAvatarMenu', event)" title="Edit Profile Photo" aria-label="Edit Profile Photo" aria-expanded="false" aria-controls="modalAvatarMenu">
+                        <?php echo function_exists('fa_icon') ? fa_icon('edit', '', 12, '#FFFFFF') : '✏️'; ?>
+                    </button>
+                    <div id="modalAvatarMenu" class="fa-avatar-menu" role="menu" aria-hidden="true">
+                        <button type="button" class="fa-avatar-menu-item" role="menuitem" onclick="triggerFaAvatarReplace('modalAvatarUploadInput', 'modalAvatarMenu')">
+                            <?php echo function_exists('fa_icon') ? fa_icon('camera', '', 13) : '📷'; ?>
+                            <span><?php echo $has_avatar ? 'Replace photo' : 'Upload photo'; ?></span>
+                        </button>
+                        <?php if ($has_avatar): ?>
+                            <form action="actions/remove_avatar.php" method="POST" onsubmit="return confirm('Remove your profile photo?');">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(!empty($csrf_val) ? $csrf_val : (!empty($_SESSION['csrf_token']) ? $_SESSION['csrf_token'] : '')); ?>">
+                                <button type="submit" class="fa-avatar-menu-item fa-avatar-menu-item-danger" role="menuitem">
+                                    <?php echo function_exists('fa_icon') ? fa_icon('trash', '', 13) : '🗑️'; ?>
+                                    <span>Delete photo</span>
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
                     <form id="modalAvatarUploadForm" action="actions/update_avatar.php" method="POST" enctype="multipart/form-data" class="fa-d-none">
                         <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(!empty($csrf_val) ? $csrf_val : (!empty($_SESSION['csrf_token']) ? $_SESSION['csrf_token'] : '')); ?>">
                         <input type="file" id="modalAvatarUploadInput" name="avatar" accept="image/png, image/jpeg, image/webp" onchange="document.getElementById('modalAvatarUploadForm').submit();">

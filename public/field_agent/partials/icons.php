@@ -21,6 +21,7 @@ if (!function_exists('fa_icon')) {
             'calendar' => '<svg '.$attr.' fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
             'clock' => '<svg '.$attr.' fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
             'camera' => '<svg '.$attr.' fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>',
+            'edit' => '<svg '.$attr.' fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>',
             'trash' => '<svg '.$attr.' fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
             'plus' => '<svg '.$attr.' fill="none" stroke="'.$color.'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
             'bus' => '<svg '.$attr.' fill="none" stroke="'.$color.'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="16" rx="2"></rect><circle cx="7" cy="15" r="1.5"></circle><circle cx="17" cy="15" r="1.5"></circle><path d="M3 10h18M3 6h18"></path></svg>',
@@ -75,12 +76,6 @@ if (!function_exists('fa_avatar_url')) {
             if (file_exists($public_dir . '/' . $clean)) {
                 return '../' . $clean;
             }
-        }
-        if (file_exists($public_dir . '/assets/uploads/avatars/agent_1.jpg')) {
-            return '../assets/uploads/avatars/agent_1.jpg';
-        }
-        if (file_exists($public_dir . '/assets/uploads/avatars/default_agent.jpg')) {
-            return '../assets/uploads/avatars/default_agent.jpg';
         }
         return '';
     }

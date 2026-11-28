@@ -44,27 +44,33 @@
     </div>
 
     <!-- Navigation Tabs -->
+    <?php
+    require_once __DIR__ . '/agent_nav_data.php';
+    $sidebar_counts = fa_resolve_nav_counts(
+        isset($pdo) ? $pdo : null,
+        isset($agent_id) ? $agent_id : null,
+        isset($_SESSION['user_id']) ? $_SESSION['user_id'] : null,
+        isset($city) ? $city : null,
+        array(
+            'pending'    => isset($count_pending)    ? $count_pending    : null,
+            'claimed'    => isset($count_claimed)    ? $count_claimed    : null,
+            'complaints' => isset($count_complaints) ? $count_complaints : null,
+            'completed'  => isset($count_completed)  ? $count_completed  : null,
+            'history'    => isset($count_history)    ? $count_history    : null,
+        )
+    );
+    $sidebar_nav_items = fa_get_nav_items($sidebar_counts);
+    ?>
     <nav class="fa-sidebar-nav" aria-label="Sidebar Navigation">
-        <a href="dashboard.php?tab=overview" class="sidebar-nav-item <?php echo $active_tab === 'overview' ? 'active' : ''; ?>" <?php echo $active_tab === 'overview' ? 'aria-current="page"' : ''; ?>>
-            <span class="fa-nav-item-content"><?php echo fa_icon('dashboard', '', 15); ?> Dashboard</span>
-        </a>
-        <a href="dashboard.php?tab=pending" class="sidebar-nav-item <?php echo $active_tab === 'pending' ? 'active' : ''; ?>" <?php echo $active_tab === 'pending' ? 'aria-current="page"' : ''; ?>>
-            <span class="fa-nav-item-content"><?php echo fa_icon('pin', '', 14); ?> Pending Pool</span>
-            <span class="nav-badge"><?php echo (int)$count_pending; ?></span>
-        </a>
-        <a href="dashboard.php?tab=claimed" class="sidebar-nav-item <?php echo $active_tab === 'claimed' ? 'active' : ''; ?>" <?php echo $active_tab === 'claimed' ? 'aria-current="page"' : ''; ?>>
-            <span class="fa-nav-item-content"><?php echo fa_icon('clipboard', '', 14); ?> Claimed Tasks</span>
-            <span class="nav-badge"><?php echo (int)$count_claimed; ?></span>
-        </a>
-        <a href="dashboard.php?tab=complaints" class="sidebar-nav-item <?php echo $active_tab === 'complaints' ? 'active' : ''; ?>" <?php echo $active_tab === 'complaints' ? 'aria-current="page"' : ''; ?>>
-            <span class="fa-nav-item-content"><?php echo fa_icon('siren', '', 14); ?> Complaints</span>
-            <span class="nav-badge complaint <?php echo $active_tab === 'complaints' ? 'active' : ''; ?>"><?php echo (int)$count_complaints; ?></span>
-        </a>
-        <a href="dashboard.php?tab=history" class="sidebar-nav-item <?php echo $active_tab === 'history' ? 'active' : ''; ?>" <?php echo $active_tab === 'history' ? 'aria-current="page"' : ''; ?>>
-            <span class="fa-nav-item-content"><?php echo fa_icon('check-circle', '', 14); ?> Completed History</span>
-            <span class="nav-badge"><?php echo (int)$count_completed; ?></span>
-        </a>
-
+        <?php foreach ($sidebar_nav_items as $item): ?>
+            <?php $is_active = ($active_tab === $item['tab']); ?>
+            <a href="dashboard.php?tab=<?php echo $item['tab']; ?>" class="sidebar-nav-item <?php echo $is_active ? 'active' : ''; ?>" <?php echo $is_active ? 'aria-current="page"' : ''; ?>>
+                <span class="fa-nav-item-content"><?php echo fa_icon($item['web_icon'], '', $item['web_icon_size']); ?> <?php echo htmlspecialchars($item['web_label']); ?></span>
+                <?php if ($item['count'] !== null): ?>
+                    <span class="nav-badge <?php echo trim($item['web_badge_class'] . ($is_active && $item['web_badge_class'] ? ' active' : '')); ?>"><?php echo (int)$item['count']; ?></span>
+                <?php endif; ?>
+            </a>
+        <?php endforeach; ?>
     </nav>
 
 </aside>
